@@ -15,7 +15,7 @@ SITE = "https://weirdprofessoruniversity.com"
 OUT = os.environ.get("SITE_OUT", ".")
 SHOW = 12
 YT = "https://www.youtube.com/@weirdprofessoruniversity"
-TT = "https://www.tiktok.com/@weirdscienceprofessor"
+TT = "https://www.tiktok.com/@weirdscienceuniversity"
 IG = "https://www.instagram.com/weirdprofessoruniversity/"
 IG_REELS = {"DyRHnBbYyZo": "https://www.instagram.com/reel/DeciC0bxgVF/"}
 LOGO = "https://yt3.googleusercontent.com/-61qrc1KAk86H9EYhTvGIaIeQizxZhHso1X87l-x0fBHDOijWlBgYHQu3AfL5fsnu4N6y1HwJXI=s900-c-k-c0x00ffffff-no-rj"
