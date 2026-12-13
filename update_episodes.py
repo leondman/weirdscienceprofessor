@@ -58,10 +58,14 @@ FOOT = FOLLOW + ('<footer><p>Weird Professor University &middot; <a href="/myths
         '<p class="muted">Made with AI. The characters are fiction. The facts are checked.</p></footer>') % (YT, TT, IG)
 
 
-SIGNUP = ('<section class="signup" id="join"><h2>Get the next myth first</h2>'
-          '<p>One email when a new episode drops. No spam. Unsubscribe any time.</p>'
-          "<script async data-uid='987fba3d3f' src='https://weird-professor-university.kit.com/987fba3d3f/index.js'></script>"
-          '<p class="muted small">We use your email only to send new-episode emails. Unsubscribe from any email. Email is handled by Kit.</p></section>')
+# Signup strip hidden 13 Dec 2026 (Leon: "Approve hide Professor newsletter signup"):
+# the Kit account behind this embed is suspended, so the form cannot record subscribers.
+# Reversible: restore this block (or point it at a new provider) when an email route returns.
+SIGNUP = ''
+#SIGNUP = ('<section class="signup" id="join"><h2>Get the next myth first</h2>'
+#          '<p>One email when a new episode drops. No spam. Unsubscribe any time.</p>'
+#          "<script async data-uid='987fba3d3f' src='https://weird-professor-university.kit.com/987fba3d3f/index.js'></script>"
+#          '<p class="muted small">We use your email only to send new-episode emails. Unsubscribe from any email. Email is handled by Kit.</p></section>')
 
 def head(title, desc, path, image=LOGO, ld=None, noindex=False, wide=False):
     url = SITE + path
