@@ -18,6 +18,7 @@ YT = "https://www.youtube.com/@weirdprofessoruniversity"
 TT = "https://www.tiktok.com/@weirdscienceuniversity"
 IG = "https://www.instagram.com/weirdprofessoruniversity/"
 IG_REELS = {"DyRHnBbYyZo": "https://www.instagram.com/reel/DeciC0bxgVF/"}
+TT_FILE = "tiktok_episodes.json"  # curated TikTok episodes; TikTok publishes no usable feed
 LOGO = "https://yt3.googleusercontent.com/-61qrc1KAk86H9EYhTvGIaIeQizxZhHso1X87l-x0fBHDOijWlBgYHQu3AfL5fsnu4N6y1HwJXI=s900-c-k-c0x00ffffff-no-rj"
 NS = {"a": "http://www.w3.org/2005/Atom", "m": "http://search.yahoo.com/mrss/",
       "y": "http://www.youtube.com/xml/schemas/2015"}
@@ -44,6 +45,23 @@ def load_feed():
                     "published": e.find("a:published", NS).text,
                     "sources": sources_from(d.text if d is not None else "")})
     return out
+
+def load_tiktok():
+    """Curated TikTok episodes. TikTok publishes no feed, so the record is kept by hand.
+    Dates are the video's own creation time: the id encodes it (id >> 32 = unix seconds)."""
+    try:
+        data = json.load(open(os.path.join(OUT, TT_FILE), encoding="utf-8"))
+    except Exception as ex:
+        print("tiktok record unavailable:", ex)
+        return []
+    out = []
+    for x in data:
+        if not x.get("id") or not x.get("published"):
+            continue
+        y = dict(x)
+        y["url"] = x.get("url") or (TT + "/video/" + x["id"])
+        out.append(y)
+    return sorted(out, key=lambda x: x["published"], reverse=True)
 
 # ---------- shared pieces ----------
 NAV = ('<header class="top"><a class="brand" href="/">Weird Professor University</a>'
@@ -115,7 +133,41 @@ def card(ep):
         ("landscape" if ep.get("format") == "landscape" else ""), page_url(ep), thumb(ep), page_url(ep), E(ep["title"]), E(blurb), page_url(ep))
 
 # ---------- pages ----------
-def build_home(eps):
+def latest_section(eps, tt):
+    """Newest episode across both platforms. The site must never call an older one latest."""
+    latest = eps[0]
+    t0 = tt[0] if tt else None
+    if t0 and t0["published"] > latest["published"]:
+        fc = ""
+        if t0.get("youtube_id"):
+            m = next((e for e in eps if e["id"] == t0["youtube_id"]), None)
+            if m:
+                fc = '<a class="text-action" href="%s">Read the fact check \u2192</a>' % page_url(m)
+        return ('<section id="latest" class="latest-section"><p class="kicker">Latest episode \u00b7 %s</p>'
+                '<div class="latest-feature solo"><div><h2>%s</h2><div class="cta">'
+                '<a class="btn" href="%s">Watch the latest on TikTok</a>%s</div>'
+                '<p class="muted">Published on TikTok, %s. YouTube carries the fact-check pages.</p></div></div></section>') % (
+            E(day(t0)), E(t0["title"]), E(t0["url"]), fc, E(day(t0)))
+    return ('<section id="latest" class="latest-section"><p class="kicker">Latest episode \u00b7 %s</p><div class="latest-feature"><a class="latest-art" href="%s"><img src="%s" alt="" width="480" height="360"></a>'
+            '<div><h2>%s</h2><div class="cta"><a class="btn" href="https://www.youtube.com/watch?v=%s">Watch the latest myth</a><a class="text-action" href="%s">Read the fact check \u2192</a></div></div></div></section>') % (
+        E(day(latest)), page_url(latest), thumb(latest), E(latest["title"]), latest["id"], page_url(latest))
+
+def tiktok_section(eps, tt):
+    if not tt:
+        return ""
+    by_id = {e["id"]: e for e in eps}
+    items = []
+    for t in tt[:12]:
+        fc = ""
+        m = by_id.get(t.get("youtube_id") or "")
+        if m:
+            fc = ' &middot; <a href="%s">Fact check</a>' % page_url(m)
+        items.append('<li><time datetime="%s">%s</time><span><a href="%s">%s</a>%s</span></li>' % (
+            E(day(t)), E(day(t)), E(t["url"]), E(t["title"]), fc))
+    return ('<section id="tiktok"><h2>Also on TikTok</h2><p class="muted">Episodes that went out on TikTok first, newest first. '
+            'Follow <a href="%s">@weirdscienceuniversity</a>.</p><ul class="tt-list">%s</ul></section>') % (TT, "".join(items))
+
+def build_home(eps, tt):
     shown = eps[:SHOW]; latest = eps[0]
     desc = ("The Weird Professor is confidently wrong about weird science. Fact Check has the real answer. "
             "Animated Shorts that bust everyday science myths, with sources.")
@@ -128,9 +180,9 @@ def build_home(eps):
     p += NAV + '<main id="top">'
     p += ('<section class="home-intro"><div class="intro-mascot"><img src="%s" width="64" height="64" alt="The Weird Professor"><p class="kicker">The Professor is in.</p></div>'
           '<h1>Confidently wrong.<br>Fact checked.</h1><p class="lead">A weird science myth. One wildly wrong professor. Then the real answer.</p></section>') % LOGO
-    p += ('<section id="latest" class="latest-section"><p class="kicker">Latest episode · %s</p><div class="latest-feature"><a class="latest-art" href="%s"><img src="%s" alt="" width="480" height="360"></a>'
-          '<div><h2>%s</h2><div class="cta"><a class="btn" href="https://www.youtube.com/watch?v=%s">Watch the latest myth</a><a class="text-action" href="%s">Read the fact check →</a></div></div></div></section>') % (E(day(latest)), page_url(latest), thumb(latest), E(latest["title"]), latest["id"], page_url(latest))
+    p += latest_section(eps, tt)
     p += '<section id="episodes"><h2>Episodes</h2><div class="grid">%s</div><p class="more"><a class="btn ghost" href="/myths/">See every myth</a></p></section>' % "".join(card(e) for e in shown)
+    p += tiktok_section(eps, tt)
     p += ('<section id="characters"><h2>Characters</h2><div class="chars">'
           '<a class="char" href="/professor/"><img src="%s" width="120" height="120" alt="" loading="lazy"><div><h3>The Weird Professor</h3><p>Your host. Manic, certain and always ready with a theory.</p></div></a>'
           '<div class="char"><div class="fc" aria-hidden="true">FACT<br>CHECK</div><div><h3>Fact Check</h3><p>The bar that cuts in with the sourced answer.</p></div></div>'
@@ -302,7 +354,8 @@ def main():
         while s in used: s += "-2"
         used.add(s); e["slug"] = s
     write("episodes.json", json.dumps(all_eps, indent=1, ensure_ascii=False))
-    write("index.html", build_home(eps))
+    tt = load_tiktok()
+    write("index.html", build_home(eps, tt))
     write("myths/index.html", build_index(eps))
     write("professor/index.html", build_professor(eps))
     write("404.html", build_404())
@@ -311,6 +364,8 @@ def main():
     write("robots.txt", "User-agent: *\nAllow: /\n\nSitemap: " + SITE + "/sitemap.xml\n")
     llms = "# Weird Professor University\n\n> Animated science myth-busting by The Weird Professor, with sourced fact checks.\n\nThe characters and animated stories are fiction. Source links and factual qualifications are on each episode page.\n\n## Main pages\n\n- [Home](" + SITE + "/)\n- [All myths](" + SITE + "/myths/)\n- [The Professor](" + SITE + "/professor/)\n\n## Follow\n\n- [YouTube](" + YT + ")\n- [TikTok](" + TT + ")\n- [Instagram](" + IG + ")\n\n## Fact checks\n\n"
     llms += "".join("- [" + e["title"] + "](" + SITE + page_url(e) + "): " + e.get("answer", "") + "\n" for e in eps)
+    if tt:
+        llms += "\n## Also on TikTok\n\n" + "".join("- [" + t["title"] + "](" + t["url"] + "): published " + day(t) + "\n" for t in tt)
     write("llms.txt", llms)
     for i, e in enumerate(eps):
         write("myths/%s/index.html" % e["slug"], build_myth(e, eps[i + 1] if i + 1 < len(eps) else None, eps[i - 1] if i else None))

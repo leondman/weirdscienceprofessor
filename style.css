@@ -88,3 +88,11 @@ a.thumb.landscape{aspect-ratio:16/9}a.thumb.landscape img{object-fit:contain;obj
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .latest-art img{height:auto;display:block;aspect-ratio:9/16;object-fit:cover}.latest-art{align-self:center}
 @media(max-width:600px){.top .brand{width:calc(100% - 115px);flex:none}.top .theme-toggle{order:2}.top nav{order:3;flex-basis:100%}.latest-feature .latest-art{width:80px}.latest-feature .latest-art img{height:142px}}
+
+/* TikTok episodes in the generator */
+.latest-feature.solo{grid-template-columns:minmax(0,1fr)}
+.latest-feature.solo .cta{grid-column:1/-1}
+.tt-list{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px}
+.tt-list li{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.tt-list time{font:700 12px system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--pink);min-width:92px}
+.tt-list a{font-weight:700}
